@@ -1,101 +1,129 @@
-import Image from "next/image";
+"use client";
+
+import { useBriefForm } from "@/hooks/useBriefForm";
+import Header from "@/components/Header";
+import ProgressBar from "@/components/ProgressBar";
+import StepContainer from "@/components/StepContainer";
+import ReviewScreen from "@/components/ReviewScreen";
+import BriefOutput from "@/components/BriefOutput";
+import Step1ProductInfo from "@/components/steps/Step1ProductInfo";
+import Step2CampaignGoal from "@/components/steps/Step2CampaignGoal";
+import Step3AudienceTone from "@/components/steps/Step3AudienceTone";
+import Step4FormatPlatform from "@/components/steps/Step4FormatPlatform";
+import Step5Timeline from "@/components/steps/Step5Timeline";
+import Step6FinalDetails from "@/components/steps/Step6FinalDetails";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const {
+    formData,
+    updateField,
+    currentStep,
+    direction,
+    totalSteps,
+    validationMessage,
+    nextStep,
+    prevStep,
+    goToStep,
+    showReview,
+    showOutput,
+    generatedBrief,
+    generateBrief,
+    resetForm,
+  } = useBriefForm();
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+  const renderStep = () => {
+    const props = { formData, updateField };
+    switch (currentStep) {
+      case 0: return <Step1ProductInfo {...props} />;
+      case 1: return <Step2CampaignGoal {...props} />;
+      case 2: return <Step3AudienceTone {...props} />;
+      case 3: return <Step4FormatPlatform {...props} />;
+      case 4: return <Step5Timeline {...props} />;
+      case 5: return <Step6FinalDetails {...props} />;
+      default: return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-brand-surface">
+      <Header />
+
+      <main className="max-w-3xl mx-auto px-6 py-8">
+        {/* Show brief output */}
+        {showOutput && generatedBrief ? (
+          <BriefOutput brief={generatedBrief} onNewBrief={resetForm} />
+        ) : showReview ? (
+          /* Show review screen */
+          <div className="space-y-6">
+            <ReviewScreen
+              formData={formData}
+              onEdit={goToStep}
+              onSubmit={generateBrief}
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
+            {validationMessage && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
+                {validationMessage}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={prevStep}
+              className="flex items-center gap-1 text-sm text-brand-muted hover:text-brand-dark
+                         transition-colors cursor-pointer"
+            >
+              <ChevronLeft size={16} />
+              Back to form
+            </button>
+          </div>
+        ) : (
+          /* Show form steps */
+          <div className="space-y-8">
+            <ProgressBar currentStep={currentStep} totalSteps={totalSteps} />
+
+            <StepContainer stepKey={currentStep} direction={direction}>
+              {renderStep()}
+            </StepContainer>
+
+            {/* Validation message */}
+            {validationMessage && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 animate-pulse">
+                {validationMessage}
+              </div>
+            )}
+
+            {/* Navigation buttons */}
+            <div className="flex items-center justify-between pt-4">
+              <button
+                type="button"
+                onClick={prevStep}
+                disabled={currentStep === 0}
+                className={`flex items-center gap-1 px-5 py-3 rounded-xl text-sm font-semibold
+                           transition-all cursor-pointer
+                  ${
+                    currentStep === 0
+                      ? "opacity-0 pointer-events-none"
+                      : "text-brand-muted hover:text-brand-dark hover:bg-white border border-transparent hover:border-brand-border"
+                  }
+                `}
+              >
+                <ChevronLeft size={16} />
+                Back
+              </button>
+
+              <button
+                type="button"
+                onClick={nextStep}
+                className="flex items-center gap-1 px-8 py-3 rounded-xl bg-brand-red text-white
+                           text-sm font-semibold hover:bg-brand-red-hover transition-colors cursor-pointer"
+              >
+                {currentStep === totalSteps - 1 ? "Review Brief" : "Continue"}
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
       </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
     </div>
   );
 }
